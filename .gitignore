@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Local State
+.env
+.env.local
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / React Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+
+# Flutter Mobile App
+mobile-app/.dart_tool/
+mobile-app/.flutter-plugins
+mobile-app/.flutter-plugins-dependencies
+mobile-app/.packages
+mobile-app/build/
+
+# Firmware / PlatformIO
+firmware/**/.pio/
+firmware/**/build/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
