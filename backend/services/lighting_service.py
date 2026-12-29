@@ -105,6 +105,7 @@ def _dispatch_grouped_commands(
 
 
 def _sync_selected_from_db(db: Session) -> list[str]:
+    db.flush()
     active_ids = [
         lid
         for (lid,) in db.execute(

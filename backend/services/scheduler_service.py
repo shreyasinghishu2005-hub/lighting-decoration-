@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -67,13 +67,21 @@ def is_schedule_due(schedule: Schedule, now_local: datetime) -> bool:
         return False
 
     if schedule.last_run_at is not None:
-        last_local = schedule.last_run_at.astimezone(now_local.tzinfo)
+        last_run = schedule.last_run_at
+        if last_run.tzinfo is None:
+            last_run = last_run.replace(tzinfo=timezone.utc)
+        last_local = last_run.astimezone(now_local.tzinfo)
         if last_local.strftime("%Y-%m-%d %H:%M") == now_local.strftime("%Y-%m-%d %H:%M"):
             return False
     return True
 
 
-def execute_schedule(db: Session, schedule: Schedule, source: str = "SCHEDULER") -> dict[str, Any]:
+def execute_schedule(
+    db: Session,
+    schedule: Schedule,
+    source: str = "SCHEDULER",
+    run_at: datetime | None = None,
+) -> dict[str, Any]:
     """Execute all ordered actions for a schedule, respecting Emergency OFF safety lock."""
     cfg = lighting_service.get_runtime_config(db)
     if cfg.get("emergency_off"):
@@ -144,7 +152,7 @@ def execute_schedule(db: Session, schedule: Schedule, source: str = "SCHEDULER")
         elif act == "OFF":
             results.append(lighting_service.master_control(db=db, action="ALL_OFF", source=source))
 
-    schedule.last_run_at = datetime.now(ZoneInfo("UTC"))
+    schedule.last_run_at = (run_at or datetime.now(timezone.utc)).astimezone(timezone.utc)
     db.commit()
     return {
         "schedule_id": schedule.id,
@@ -163,7 +171,7 @@ def evaluate_due_schedules(db: Session, now_local: datetime | None = None) -> li
     executed: list[dict[str, Any]] = []
     for sched in schedules:
         if is_schedule_due(sched, ref_time):
-            executed.append(execute_schedule(db, sched, source="LOCAL_SCHEDULER"))
+            executed.append(execute_schedule(db, sched, source="LOCAL_SCHEDULER", run_at=ref_time))
     return executed
 
 
@@ -173,24 +181,25 @@ class SchedulerRunner:
     def __init__(self, poll_seconds: int = 15) -> None:
         self.poll_seconds = poll_seconds
         self._task: asyncio.Task | None = None
-        self._stop_event = asyncio.Event()
+        self._running = False
 
     def start(self) -> None:
         if self._task is None or self._task.done():
-            self._stop_event.clear()
+            self._running = True
             self._task = asyncio.create_task(self._loop())
 
     async def stop(self) -> None:
-        self._stop_event.set()
+        self._running = False
         if self._task is not None:
             self._task.cancel()
             try:
                 await self._task
             except asyncio.CancelledError:
                 pass
+            self._task = None
 
     async def _loop(self) -> None:
-        while not self._stop_event.is_set():
+        while self._running:
             try:
                 with SessionLocal() as db:
                     outcomes = evaluate_due_schedules(db)
@@ -198,10 +207,7 @@ class SchedulerRunner:
                         await realtime_hub.broadcast("schedule_executed", {"outcomes": outcomes})
             except Exception:
                 pass
-            try:
-                await asyncio.wait_for(self._stop_event.wait(), timeout=self.poll_seconds)
-            except asyncio.TimeoutError:
-                continue
+            await asyncio.sleep(self.poll_seconds)
 
 
 scheduler_runner = SchedulerRunner()
