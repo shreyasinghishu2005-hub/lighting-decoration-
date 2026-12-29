@@ -64,28 +64,29 @@ export default function LightingBackdrop({
 
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle architectural facade vertical rib glow
+      // Subtle architectural facade warm light wash
       if (ratio > 0.01) {
-        const horizon = ctx.createRadialGradient(w * 0.5, 0, 20, w * 0.5, h * 0.12, w * 0.75);
-        horizon.addColorStop(0, `rgba(255, 194, 92, ${0.14 * ratio * dimFactor})`);
-        horizon.addColorStop(0.55, `rgba(217, 119, 6, ${0.06 * ratio * dimFactor})`);
+        const horizon = ctx.createRadialGradient(w * 0.5, 58, 20, w * 0.5, h * 0.24, w * 0.78);
+        horizon.addColorStop(0, `rgba(255, 190, 86, ${0.18 * ratio * dimFactor})`);
+        horizon.addColorStop(0.5, `rgba(217, 119, 6, ${0.08 * ratio * dimFactor})`);
         horizon.addColorStop(1, "rgba(7, 8, 10, 0)");
         ctx.fillStyle = horizon;
         ctx.fillRect(0, 0, w, h);
       }
 
-      // Draw hanging catenary decorative festoon string along top cornice
-      const bulbCount = Math.max(18, Math.min(42, Math.floor(w / 40)));
+      // Draw hanging catenary decorative festoon string below topbar so bulbs are clearly visible
+      const bulbCount = Math.max(20, Math.min(44, Math.floor(w / 36)));
       const activeBulbs = Math.round(bulbCount * ratio);
-      const sag = Math.min(54, h * 0.065);
+      const topAnchor = 72;
+      const sag = Math.min(62, h * 0.075);
 
       ctx.beginPath();
-      ctx.strokeStyle = "rgba(180, 152, 108, 0.22)";
-      ctx.lineWidth = 1.2;
-      for (let i = 0; i <= 60; i++) {
-        const u = i / 60;
+      ctx.strokeStyle = "rgba(215, 178, 120, 0.28)";
+      ctx.lineWidth = 1.25;
+      for (let i = 0; i <= 72; i++) {
+        const u = i / 72;
         const px = u * w;
-        const py = 14 + Math.sin(u * Math.PI) * sag + Math.sin(u * Math.PI * 3) * 8;
+        const py = topAnchor + Math.sin(u * Math.PI) * sag + Math.sin(u * Math.PI * 4) * 10;
         if (i === 0) ctx.moveTo(px, py);
         else ctx.lineTo(px, py);
       }
@@ -95,9 +96,8 @@ export default function LightingBackdrop({
       for (let i = 0; i < bulbCount; i++) {
         const u = (i + 0.5) / bulbCount;
         const bx = u * w;
-        const by = 14 + Math.sin(u * Math.PI) * sag + Math.sin(u * Math.PI * 3) * 8;
+        const by = topAnchor + Math.sin(u * Math.PI) * sag + Math.sin(u * Math.PI * 4) * 10;
 
-        // Distribute lit bulbs deterministically to reflect active quantity
         const isBulbLit = i < activeBulbs;
 
         let r = 255;
@@ -110,38 +110,73 @@ export default function LightingBackdrop({
           [r, g, b] = swatch;
         } else if (modeUpper === "CELEBRATION") {
           const wave = Math.sin(t * 4.2 - i * 0.55);
-          pulse = wave > 0 ? 1.15 : 0.35;
+          pulse = wave > 0 ? 1.2 : 0.35;
           g = wave > 0 ? 178 : 145;
         } else {
-          pulse = 0.85 + 0.15 * Math.sin(t * 1.6 + i * 0.9);
+          pulse = 0.86 + 0.14 * Math.sin(t * 1.6 + i * 0.9);
         }
 
         if (isBulbLit && !isEmg) {
-          const intensity = Math.min(1, pulse * dimFactor);
-          const haloRadius = modeUpper === "FESTIVAL" ? 56 : 42;
-          const halo = ctx.createRadialGradient(bx, by + 6, 1, bx, by + 6, haloRadius);
-          halo.addColorStop(0, `rgba(255, 244, 214, ${0.85 * intensity})`);
-          halo.addColorStop(0.22, `rgba(${r}, ${g}, ${b}, ${0.42 * intensity})`);
+          const intensity = Math.min(1.1, pulse * dimFactor);
+          const haloRadius = modeUpper === "FESTIVAL" ? 68 : 50;
+          const halo = ctx.createRadialGradient(bx, by + 7, 1, bx, by + 7, haloRadius);
+          halo.addColorStop(0, `rgba(255, 246, 220, ${0.9 * intensity})`);
+          halo.addColorStop(0.24, `rgba(${r}, ${g}, ${b}, ${0.48 * intensity})`);
           halo.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
 
           ctx.fillStyle = halo;
           ctx.beginPath();
-          ctx.arc(bx, by + 6, haloRadius, 0, Math.PI * 2);
+          ctx.arc(bx, by + 7, haloRadius, 0, Math.PI * 2);
           ctx.fill();
 
           // Filament core
-          ctx.fillStyle = `rgba(255, 248, 225, ${0.92 * intensity})`;
+          ctx.fillStyle = `rgba(255, 249, 230, ${0.95 * intensity})`;
           ctx.beginPath();
-          ctx.arc(bx, by + 6, 2.7, 0, Math.PI * 2);
+          ctx.arc(bx, by + 7, 3.1, 0, Math.PI * 2);
           ctx.fill();
         } else {
           // Dark unlit glass envelope
-          ctx.fillStyle = "rgba(58, 63, 74, 0.45)";
+          ctx.fillStyle = "rgba(62, 68, 79, 0.5)";
           ctx.beginPath();
-          ctx.arc(bx, by + 6, 2.2, 0, Math.PI * 2);
+          ctx.arc(bx, by + 7, 2.3, 0, Math.PI * 2);
           ctx.fill();
         }
       }
+
+      // Vertical architectural fairy-light strands along left and right perimeter
+      const strandOffsets = [0.02, 0.05, 0.95, 0.98];
+      strandOffsets.forEach((xNorm, sIdx) => {
+        const sx = xNorm * w;
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(215, 178, 120, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.moveTo(sx, topAnchor);
+        ctx.lineTo(sx, h * 0.92);
+        ctx.stroke();
+
+        const drops = 9;
+        for (let d = 0; d < drops; d++) {
+          const dy = topAnchor + 36 + d * ((h * 0.84 - topAnchor) / drops);
+          const idxGlobal = sIdx * drops + d;
+          if (idxGlobal >= Math.round(strandOffsets.length * drops * ratio) || isEmg) continue;
+
+          const shimmer = 0.65 + 0.35 * Math.sin(t * 2.1 + d * 0.8 + sIdx);
+          let sr = 255;
+          let sg = 186;
+          let sb = 82;
+          if (modeUpper === "RGB") {
+            [sr, sg, sb] = RGB_FESTIVAL_SWATCHES[(idxGlobal + Math.floor(t)) % RGB_FESTIVAL_SWATCHES.length];
+          }
+          const glow = ctx.createRadialGradient(sx, dy, 0.5, sx, dy, 30);
+          glow.addColorStop(0, `rgba(255, 242, 204, ${0.75 * shimmer * dimFactor})`);
+          glow.addColorStop(0.35, `rgba(${sr}, ${sg}, ${sb}, ${0.28 * shimmer * dimFactor})`);
+          glow.addColorStop(1, `rgba(${sr}, ${sg}, ${sb}, 0)`);
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(sx, dy, 30, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
 
       // Render ambient architectural bokeh depth lights across facade/garden
       const activeBokeh = Math.round(bokehNodes.length * ratio);
@@ -150,7 +185,7 @@ export default function LightingBackdrop({
         const node = bokehNodes[i];
         const nx = node.xNorm * w;
         const ny = node.yNorm * h + Math.sin(t * 0.4 + node.phase) * 6;
-        const shimmer = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * node.speed + node.phase));
+        const shimmer = 0.5 + 0.5 * (0.5 + 0.5 * Math.sin(t * node.speed + node.phase));
 
         let br = 255;
         let bg = 178;
@@ -160,10 +195,10 @@ export default function LightingBackdrop({
           [br, bg, bb] = swatch;
         }
 
-        const glowR = node.radius * 9.5;
+        const glowR = node.radius * 12;
         const grad = ctx.createRadialGradient(nx, ny, 0.5, nx, ny, glowR);
-        grad.addColorStop(0, `rgba(255, 232, 179, ${0.38 * shimmer * dimFactor})`);
-        grad.addColorStop(0.35, `rgba(${br}, ${bg}, ${bb}, ${0.14 * shimmer * dimFactor})`);
+        grad.addColorStop(0, `rgba(255, 236, 188, ${0.46 * shimmer * dimFactor})`);
+        grad.addColorStop(0.38, `rgba(${br}, ${bg}, ${bb}, ${0.18 * shimmer * dimFactor})`);
         grad.addColorStop(1, `rgba(${br}, ${bg}, ${bb}, 0)`);
 
         ctx.fillStyle = grad;

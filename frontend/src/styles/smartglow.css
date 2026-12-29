@@ -1,9 +1,9 @@
 :root {
   /* Warm Architectural Obsidian & Incandescent Tungsten Palette (Zero AI Blue-Purple) */
   --bg-night: #07080a;
-  --bg-surface: rgba(15, 18, 23, 0.82);
-  --bg-elevated: rgba(23, 27, 34, 0.9);
-  --bg-inset: rgba(10, 12, 16, 0.88);
+  --bg-surface: rgba(13, 16, 21, 0.76);
+  --bg-elevated: rgba(20, 24, 31, 0.84);
+  --bg-inset: rgba(9, 11, 15, 0.82);
 
   --border-subtle: rgba(255, 209, 128, 0.12);
   --border-strong: rgba(245, 158, 11, 0.34);
