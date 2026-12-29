@@ -41,6 +41,7 @@ const NAV_ITEMS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("overview");
+  const [ambientOnly, setAmbientOnly] = useState(false);
   const {
     overview,
     lights,
@@ -76,6 +77,7 @@ export default function App() {
         installedCount={installedCount}
         mode={activeMode}
         emergencyOff={emergencyOff}
+        zones={zones}
       />
 
       <div className="sg-shell">
@@ -106,12 +108,22 @@ export default function App() {
                 <AlertTriangle size={13} /> EMERGENCY STOP LATCHED
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setAmbientOnly((prev) => !prev)}
+              className={`sg-btn ${ambientOnly ? "sg-btn--primary" : ""}`}
+              style={{ padding: "6px 11px", fontSize: "0.78rem" }}
+              title="Toggle full Diwali night lights showcase"
+            >
+              {ambientOnly ? "Show Controls" : "Diwali Night View"}
+            </button>
             <button type="button" onClick={refreshAll} className="sg-btn" style={{ padding: "6px 10px" }} title="Refresh state">
               <RefreshCw size={14} />
             </button>
           </div>
         </header>
 
+        {!ambientOnly && (
         <div className="sg-layout">
           <aside className="sg-sidebar" aria-label="SmartGlow Sections">
             {NAV_ITEMS.map((item) => {
@@ -248,6 +260,7 @@ export default function App() {
             )}
           </main>
         </div>
+        )}
       </div>
     </>
   );
