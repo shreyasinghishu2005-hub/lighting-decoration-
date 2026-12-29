@@ -65,3 +65,29 @@ SmartGlow/
 ## Safety Notice
 
 > **Important:** AC (220–240V) and DC (5V/12V/24V) power distribution must remain physically and electrically segregated. ESP32 GPIO pins must never connect directly to mains voltage. All mains switching panels, earthing, MCB/RCBO protection, and enclosures must be designed and commissioned by a licensed electrician. See [`documentation/electrical-safety.md`](documentation/electrical-safety.md).
+
+---
+
+## Localhost Quick Start
+
+### 1. Start the Integrated Localhost Server (Web Dashboard + API + WebSocket + Scheduler)
+```powershell
+# From SmartGlow root directory:
+.\run_localhost.ps1
+```
+Or manually:
+```powershell
+cd SmartGlow
+backend\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+Open in your browser:
+- **SmartGlow Dashboard**: `http://127.0.0.1:8000`
+- **Swagger REST API Docs**: `http://127.0.0.1:8000/docs`
+- **Live WebSocket Stream**: `ws://127.0.0.1:8000/ws/live`
+
+### 2. Run Automated Tests & Frontend Build
+```powershell
+backend\.venv\Scripts\python.exe -m pytest -v
+cd frontend; npm run build
+```
+
